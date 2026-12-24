@@ -1,215 +1,802 @@
-<!doctypehtml><html dir="rtl"lang="ar"><meta charset="UTF-8"><meta content="width=device-width,initial-scale=1"name="viewport"><title>PURPLE FILE MAKER</title><style>*{box-sizing:border-box}body{margin:0;padding:20px;min-height:100vh;background:radial-gradient(circle at top,#292044,#090812 65%);color:#fff;font-family:Arial}.container{max-width:750px;margin:30px auto;padding:25px;background:#151322;border:1px solid #7045ad;border-radius:20px;box-shadow:0 0 40px #884cff25}h1{text-align:center;color:#bd94ff;letter-spacing:2px}.subtitle{text-align:center;color:#999}label{display:block;color:#c9aaff;margin-top:16px}input,select,textarea{width:100%;padding:14px;margin-top:8px;background:#090914;color:#fff;border:1px solid #493765;border-radius:10px;font-size:15px;outline:0}textarea{height:240px;resize:vertical}button{padding:13px;border:0;border-radius:9px;background:linear-gradient(90deg,#7137d5,#a44cff);color:#fff;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.2)}.mainbtn{width:100%;margin-top:17px}.section{margin-top:25px;padding:18px;background:#100e1c;border:1px solid #493765;border-radius:13px}.section h2{color:#bd94ff;font-size:19px}.record{background:#211b31;padding:14px;border-radius:10px;margin-top:12px;border:1px solid #45325e}.record-name{font-weight:700;color:#d4baff}.record-info{font-size:12px;color:#999;margin:8px 0}.actions{display:flex;gap:8px}.actions button{flex:1}.delete{background:#a33552}.empty{text-align:center;color:#777;padding:20px}.status{text-align:center;color:#c5a4ff;font-size:13px}</style><div class="container"><h1>PURPLE FILE MAKER</h1><p class="subtitle">Professional File Creator</p><label>اسم الملف</label> <input id="filename"placeholder="اسم الملف"value="MyFile"> <label>نوع الملف</label> <select id="type"><option value="txt">TXT<option value="lua">LUA<option value="html">HTML<option value="css">CSS<option value="js">JavaScript<option value="json">JSON<option value="xml">XML<option value="md">Markdown<option value="py">Python<option value="bat">BAT<option value="csv">CSV<option value="pdf">PDF</select> <label>المحتوى</label> <textarea id="content"placeholder="اكتب النص أو الكود هنا..."></textarea> <button class="mainbtn"onclick="createFile()">DOWNLOAD & SAVE TO RECORDS</button><p class="status"id="status">جاهز لإنشاء الملفات 💜<div class="section"><h2>📁 السجلات RECORDS</h2><p style="color:#999;font-size:13px">ملفاتك المحفوظة محلياً في هذا المتصفح.<div id="records"><div class="empty">جاري تحميل السجلات...</div></div></div></div><script>const DB_NAME = "PurpleFileMakerDB";
-const STORE_NAME = "records";
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="LOR | ANIME — مساحة شخصية قابلة للتخصيص لعالم الأنمي مع ثيم LOR الخاص المقفول.">
+<meta property="og:title" content="LOR | ANIME">
+<meta property="og:description" content="بدّل بين ثيمات الأنمي، أنشئ ثيمك الخاص، وشارك إعداداتك بسهولة.">
+<meta property="og:type" content="website">
+<title>LOR | ANIME</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+:root{--accent:#a855f7;--accent2:#3b0764;--glow:#a855f755;--surface:rgba(14,14,20,.84);--bg-url:url('https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=2000')}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#060609;color:#f4f4f6;font-family:Cairo,sans-serif;min-height:100vh;overflow-x:hidden}
+::selection{background:var(--accent);color:#060609}
 
-let db;
+/* لمسات خاصة حصرية لثيم LOR المقفول */
+body.is-lor-special .card{background:radial-gradient(circle at 80% 0%,rgba(168,85,247,.16),transparent 55%),linear-gradient(180deg,rgba(20,11,34,.92),rgba(10,10,16,.94));border-color:#c084fc47;box-shadow:0 34px 125px #000d,0 0 85px #7e22ce36,inset 0 1px 0 #f3e8ff36}
+body.is-lor-special .card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:24px;box-shadow:inset 0 0 42px #a855f71c}
+body.is-lor-special .title{text-shadow:0 0 48px #a855f7aa,0 0 96px #581c8788}
+body.is-lor-special .afk{background:radial-gradient(circle at 50% 0%,rgba(192,132,252,.22),transparent 65%),linear-gradient(145deg,#3b0764c9,#0c0a14);border-color:#c084fc66;box-shadow:0 18px 50px #581c8744}
 
-const mime = {
- txt:"text/plain;charset=utf-8",
- lua:"text/plain;charset=utf-8",
- html:"text/html;charset=utf-8",
- css:"text/css;charset=utf-8",
- js:"text/javascript;charset=utf-8",
- json:"application/json;charset=utf-8",
- xml:"application/xml;charset=utf-8",
- md:"text/markdown;charset=utf-8",
- py:"text/plain;charset=utf-8",
- bat:"text/plain;charset=utf-8",
- csv:"text/csv;charset=utf-8"
-};
+/* شاشة التحميل الفخمة */
+.loader-screen{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 46%,#240a3d 0%,#0b0711 56%,#050407 100%);display:flex;flex-direction:column;justify-content:center;align-items:center;transition:opacity .75s cubic-bezier(.2,.8,.2,1),visibility .75s ease}
+.loader-screen.hide{opacity:0;visibility:hidden;pointer-events:none}
+.loader-ring{position:relative;width:min(420px,86vw);aspect-ratio:1/1;border-radius:50%;border:1.5px solid #a855f752;background:radial-gradient(circle at 50% 50%,rgba(59,7,100,.24),rgba(10,7,16,.72) 72%,rgba(5,4,7,.92));box-shadow:0 0 140px #7e22ce55,inset 0 0 90px #3b076488;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:36px;animation:pulseRing 3s ease-in-out infinite}
+.loader-ring:after{content:"";position:absolute;inset:14px;border-radius:50%;border:1px dashed #c084fc42;pointer-events:none}
+@keyframes pulseRing{0%,100%{transform:scale(.97);box-shadow:0 0 115px #7e22ce48,inset 0 0 75px #3b076477}50%{transform:scale(1.03);box-shadow:0 0 165px #a855f772,inset 0 0 105px #581c8799}}
+.loader-brand{position:relative;font-size:clamp(44px,8.5vw,76px);font-weight:900;letter-spacing:10px;color:#fff;text-shadow:0 0 42px #a855f7aa,0 0 95px #6b21a888}
+.loader-brand span{color:#c084fc}
+.loader-sub{position:relative;font-size:11px;letter-spacing:7px;color:#d8b4fe;margin-top:2px;font-weight:800}
+.loader-percent{position:relative;direction:ltr;font-size:clamp(26px,5.2vw,42px);font-weight:900;color:#fff;margin-top:22px;font-variant-numeric:tabular-nums;text-shadow:0 0 24px #a855f799}
+.loader-bar-wrap{position:relative;width:min(240px,68%);height:5px;background:#ffffff16;border-radius:99px;overflow:hidden;margin-top:14px;border:1px solid #a855f755}
+.loader-bar{height:100%;width:0%;background:linear-gradient(90deg,#3b0764,#a855f7,#f3e8ff);box-shadow:0 0 18px #a855f7;border-radius:99px}
+.skip-loader-btn{margin-top:18px;border:1px solid #ffffff2b;background:#ffffff10;color:#e9d5ff;font-family:inherit;font-size:11px;font-weight:800;padding:6px 14px;border-radius:10px;cursor:pointer;transition:.2s}
+.skip-loader-btn:hover{border-color:#c084fc;color:#fff}
 
-function openDB(){
- return new Promise((resolve,reject)=>{
-  const request=indexedDB.open(DB_NAME,1);
+/* الخلفية والطبقات */
+.bg{position:fixed;inset:0;z-index:-3;background:linear-gradient(90deg,rgba(5,6,8,.96),rgba(5,6,8,.56)),linear-gradient(0deg,#060609,transparent 72%),var(--bg-url) center/cover;transform:scale(1.04);animation:bgmove 26s ease-in-out infinite alternate;transition:background-image .4s ease}
+@keyframes bgmove{from{transform:scale(1.04)}to{transform:scale(1.13)}}
+.overlay{position:fixed;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 42%,transparent,#060609e0);pointer-events:none}
+.ambient{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(320px circle at var(--mx,50%) var(--my,30%),color-mix(in srgb,var(--accent) 28%,transparent),transparent 72%);opacity:.75;transition:opacity .35s ease}
+.grain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
 
-  request.onupgradeneeded=()=>{
-   const database=request.result;
-   if(!database.objectStoreNames.contains(STORE_NAME)){
-    database.createObjectStore(STORE_NAME,{
-     keyPath:"id",
-     autoIncrement:true
-    });
-   }
-  };
+/* أزرار علوية */
+.top-controls{position:fixed;top:24px;left:24px;z-index:10;display:flex;gap:10px}
+.settings-btn,.share-btn{height:50px;border:1px solid #ffffff22;border-radius:16px;color:#fff;background:rgba(16,16,22,.88);backdrop-filter:blur(18px);cursor:pointer;display:grid;place-items:center;transition:.3s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 30px #0008;padding:0 14px;font-family:inherit;font-size:12px;font-weight:800}
+.settings-btn{width:50px;padding:0}
+.settings-btn:hover{border-color:var(--accent);color:var(--accent);transform:rotate(90deg);box-shadow:0 0 28px var(--glow)}
+.share-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+.icon-svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error);
- });
-}
+/* المحتوى الرئيسي */
+.container{width:min(860px,92%);margin:auto;padding:112px 0 48px;animation:enter 1s cubic-bezier(.2,.8,.2,1)}
+@keyframes enter{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+.top{text-align:center;margin-bottom:38px}
+.eyebrow{font-size:11px;color:var(--accent);letter-spacing:8px;font-weight:900}
+.title{font-size:clamp(38px,7.2vw,78px);font-weight:900;line-height:1.3;letter-spacing:3px;text-shadow:0 0 42px var(--glow)}
+.title span{color:var(--accent)}
+.subtitle{color:#a1a1aa;font-size:13px;letter-spacing:2px;margin-top:4px}
 
-function saveRecord(record){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(STORE_NAME,"readwrite");
-  tx.objectStore(STORE_NAME).add(record);
-  tx.oncomplete=resolve;
-  tx.onerror=()=>reject(tx.error);
- });
-}
+.card{position:relative;background:var(--surface);backdrop-filter:blur(26px);border:1px solid #ffffff16;border-radius:24px;padding:38px;overflow:hidden;box-shadow:0 30px 110px #000b,inset 0 1px 0 #ffffff1a;transform-style:preserve-3d;transition:transform .25s ease,border-color .35s ease,box-shadow .35s ease}
+.card:hover{border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:0 35px 120px #000c,0 0 55px color-mix(in srgb,var(--accent) 18%,transparent)}
+.card:before{content:"";position:absolute;height:2px;width:64%;top:0;right:18%;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:line 4.2s infinite}
+@keyframes line{0%,100%{opacity:.28;transform:scaleX(.5)}50%{opacity:1;transform:scaleX(1)}}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.status-dot{display:inline-flex;align-items:center;gap:8px;font-size:10px;letter-spacing:3px;color:#d4d4d8;font-weight:800}
+.status-dot i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.tag-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{border:1px solid #ffffff1e;background:#ffffff06;border-radius:9px;padding:5px 13px;color:#c4c4cc;font-size:10px;letter-spacing:2.5px;font-weight:800}
+.lock-badge{border:1px solid #e9d5ff66;background:linear-gradient(120deg,#581c87aa,#a855f733);color:#f3e8ff;border-radius:9px;padding:5px 11px;font-size:10px;font-weight:900;letter-spacing:1px}
+.watch-title{margin-top:40px;font-size:clamp(28px,5vw,44px);font-weight:900;line-height:1.45;text-align:center}
+.watch-title:after{content:"";display:block;width:62px;height:3px;background:linear-gradient(90deg,var(--accent2),var(--accent));margin:18px auto;border-radius:99px;box-shadow:0 0 18px var(--accent)}
+.description{text-align:center;color:#a1a1aa;font-size:13.5px;margin-top:10px;max-width:560px;margin-inline:auto}
+.divider{height:1px;background:linear-gradient(90deg,transparent,#ffffff1e,transparent);margin:32px 0}
 
-function getRecords(){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(STORE_NAME,"readonly");
-  const request=tx.objectStore(STORE_NAME).getAll();
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error);
- });
-}
+.afk{background:linear-gradient(145deg,color-mix(in srgb,var(--accent2) 72%,#0d0d12),#0c0d11);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);border-radius:18px;padding:26px 18px;text-align:center;transition:.35s ease}
+.afk:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 14px 40px color-mix(in srgb,var(--accent) 22%,transparent)}
+.afk-label{font-size:11px;color:var(--accent);letter-spacing:7px;font-weight:900}
+.timer{direction:ltr;font-size:clamp(42px,9vw,68px);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:4px;margin:8px 0;text-shadow:0 0 28px var(--glow)}
+.afk-note{color:#a1a1aa;font-size:11.5px}
+.afk-controls{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.afk-meta{font-size:11px;color:#d4d4d8;background:#ffffff0a;border:1px solid #ffffff16;padding:4px 10px;border-radius:99px}
 
-function deleteRecord(id){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(STORE_NAME,"readwrite");
-  tx.objectStore(STORE_NAME).delete(id);
-  tx.oncomplete=resolve;
-  tx.onerror=()=>reject(tx.error);
- });
-}
+.lor-perks{display:none;margin-top:20px;grid-template-columns:repeat(3,1fr);gap:10px}
+body.is-lor-special .lor-perks{display:grid}
+.perk-box{border:1px solid #c084fc38;background:linear-gradient(180deg,#a855f714,#0d0b1488);border-radius:14px;padding:12px;text-align:center}
+.perk-box strong{display:block;font-size:11px;color:#e9d5ff;letter-spacing:1px}
+.perk-box span{font-size:11px;color:#a1a1aa}
 
-function cleanName(name){
- return name.trim().replace(/[\\/:*?"<>|]/g,"_") || "MyFile";
-}
+.lor-social{display:none;margin-top:22px;gap:14px;grid-template-columns:1fr 1fr}
+.lor-social.show{display:grid}
+.social-card{border:1px solid #ffffff16;background:linear-gradient(180deg,#ffffff0a,#ffffff03);border-radius:16px;padding:18px;text-align:center;transition:.28s ease}
+.social-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 10px 30px color-mix(in srgb,var(--accent) 18%,transparent)}
+.social-card small{color:#8f8f99;font-size:10px;letter-spacing:3px;font-weight:800}
+.social-card a.social-link{display:block;color:var(--accent);font-size:17px;font-weight:900;direction:ltr;margin:6px 0 12px;text-decoration:none;transition:.2s}
+.social-card a.social-link:hover{color:#fff;text-shadow:0 0 14px var(--accent)}
+.copy-btn{border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);color:#f4f4f6;background:#ffffff06;padding:7px 18px;border-radius:10px;font-family:inherit;cursor:pointer;font-size:11px;font-weight:800;transition:.22s}
+.copy-btn:hover{background:var(--accent);color:#07070a;border-color:var(--accent)}
 
-async function createFile(){
- const name=cleanName(document.getElementById("filename").value);
- const type=document.getElementById("type").value;
- const content=document.getElementById("content").value;
+.footer{text-align:center;margin-top:36px;font-size:10px;letter-spacing:5px;color:#71717a;font-weight:700}
+.footer span{color:var(--accent)}
 
- if(!content.trim()){
-  statusMessage("اكتب محتوى الملف أولاً!");
-  return;
+/* نافذة LOR SETTINGS */
+.backdrop{position:fixed;inset:0;z-index:19;background:#000c;backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:.3s ease}
+.backdrop.open{opacity:1;visibility:visible}
+.settings-modal{position:fixed;z-index:20;top:50%;left:50%;width:min(800px,94%);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#161121 0%,#0d0e13 100%);border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);border-radius:26px;box-shadow:0 35px 130px #000e,0 0 60px color-mix(in srgb,var(--accent) 22%,transparent);transform:translate(-50%,-46%) scale(.96);opacity:0;visibility:hidden;transition:.32s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+.settings-modal.open{transform:translate(-50%,-50%) scale(1);opacity:1;visibility:visible}
+.settings-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 26px 16px;border-bottom:1px solid #ffffff12;background:linear-gradient(90deg,color-mix(in srgb,var(--accent2) 38%,transparent),transparent)}
+.brand-title-wrap{display:flex;flex-direction:column;gap:2px}
+.lor-settings-title{font-size:22px;font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 24px var(--glow)}
+.lor-settings-title span{color:var(--accent)}
+.lor-settings-sub{font-size:11px;color:#a1a1aa}
+.close{border:1px solid #ef444466;background:#241218;color:#fecaca;border-radius:12px;padding:0 14px;height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:12px;font-weight:900;transition:.2s;flex-shrink:0}
+.close:hover{background:#ef4444;color:#fff;border-color:#ef4444}
+
+.tabs-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 26px;background:#090a0e;border-bottom:1px solid #ffffff10}
+.tab-btn{padding:12px 14px;border:1px solid #ffffff14;border-radius:13px;background:#121319;color:#a1a1aa;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:.25s;display:flex;align-items:center;justify-content:center;gap:8px}
+.tab-btn:hover{border-color:color-mix(in srgb,var(--accent) 60%,transparent);color:#fff}
+.tab-btn.active{background:linear-gradient(125deg,var(--accent2),var(--accent));color:#fff;border-color:transparent;box-shadow:0 8px 26px color-mix(in srgb,var(--accent) 32%,transparent)}
+
+.settings-body{padding:22px 26px;overflow-y:auto;flex:1}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeTab .24s ease}
+@keyframes fadeTab{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.theme-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.active-theme-pill{font-size:11.5px;font-weight:800;color:#e4e4e7;background:#ffffff08;border:1px solid #ffffff18;padding:6px 12px;border-radius:10px}
+.active-theme-pill span{color:var(--accent)}
+.toolbar-actions{display:flex;gap:8px}
+.search-input{width:100%;padding:10px 14px;border:1px solid #ffffff1a;border-radius:12px;background:#111218;color:#fff;font-family:inherit;font-size:12.5px;margin-bottom:12px;outline:none}
+.search-input:focus{border-color:var(--accent)}
+.theme-group-label{font-size:11px;font-weight:900;letter-spacing:2px;color:#a1a1aa;margin:14px 0 8px}
+.theme-group-label:first-child{margin-top:0}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.theme-card-wrap{position:relative;display:flex;flex-direction:column}
+.theme-card{width:100%;border:1px solid #ffffff16;background:#111218;border-radius:14px;padding:12px 13px;cursor:pointer;text-align:right;font-family:inherit;color:#e4e4e7;transition:.22s ease;display:flex;flex-direction:column;gap:8px}
+.theme-card.special-card{border-color:#c084fc77;background:linear-gradient(145deg,#3b076488,#120d1d);box-shadow:0 0 26px #a855f72b}
+.theme-card:hover{border-color:color-mix(in srgb,var(--accent) 65%,transparent);transform:translateY(-2px);background:#161720}
+.theme-card.active{border-color:var(--accent);background:linear-gradient(145deg,color-mix(in srgb,var(--accent2) 56%,#13131b),#101117);box-shadow:0 0 28px color-mix(in srgb,var(--accent) 34%,transparent)}
+.theme-card-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.theme-card-name{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-dots{display:flex;gap:4px;flex-shrink:0}
+.theme-dots i{width:11px;height:11px;border-radius:50%;border:1px solid #ffffff30}
+.theme-card-foot{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.theme-card-tag{font-size:10px;color:#d8b4fe;font-weight:800}
+.card-del-btn{border:1px solid #ef444455;background:#ef44441a;color:#fca5a5;border-radius:7px;padding:2px 8px;font-family:inherit;font-size:10px;font-weight:800;cursor:pointer;transition:.18s}
+.card-del-btn:hover{background:#ef4444;color:#fff;border-color:#ef4444}
+
+.locked-notice{border:1px solid #c084fc55;background:#a855f714;color:#f3e8ff;border-radius:14px;padding:12px 14px;font-size:12px;font-weight:700;margin-bottom:12px}
+
+.builder-box{border:1px solid #ffffff14;background:#ffffff05;border-radius:18px;padding:18px}
+.builder-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.builder-grid .full{grid-column:1/-1}
+.field-block label{display:block;font-size:12.5px;font-weight:800;margin-bottom:7px;color:#e4e4e7}
+.field-block input[type=text]{width:100%;padding:12px 14px;border:1px solid #ffffff1e;border-radius:12px;background:#14151c;color:#fff;font-family:inherit;outline:none}
+.field-block input[type=text]:focus{border-color:var(--accent)}
+.color-picker-card{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid #ffffff18;border-radius:12px;background:#14151c}
+.color-picker-card input[type=color]{width:42px;height:36px;border:0;background:transparent;cursor:pointer}
+.color-meta strong{display:block;font-size:12px;color:#fff}
+.color-meta span{font-size:10.5px;color:#8f8f99;direction:ltr;display:inline-block}
+.live-stage{margin-top:14px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:16px;padding:16px;background:linear-gradient(135deg,var(--preview-sec,#3b0764),#0c0d12)}
+.live-stage-head{display:flex;justify-content:space-between;align-items:center}
+.live-stage-name{font-size:15px;font-weight:900;color:#fff}
+.live-stage-pill{font-size:10px;font-weight:800;padding:3px 10px;border-radius:99px;border:1px solid var(--preview-pri,#a855f7);color:#fff}
+.live-stage-bar{height:3px;width:72px;border-radius:99px;margin-top:10px;background:var(--preview-pri,#a855f7);box-shadow:0 0 14px var(--preview-pri,#a855f7)}
+
+.custom-list{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.custom-item{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border:1px solid #ffffff14;border-radius:12px;background:#ffffff06;gap:8px;flex-wrap:wrap}
+.custom-item-meta{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:800}
+.custom-dot{width:12px;height:12px;border-radius:50%}
+.custom-actions{display:flex;gap:6px;flex-wrap:wrap}
+.mini-btn{padding:6px 12px;border-radius:8px;border:1px solid #ffffff20;background:#191a22;color:#fff;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:.2s}
+.mini-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mini-btn.danger{border-color:#ef444455;color:#fca5a5}
+.mini-btn.danger:hover{border-color:#ef4444;background:#ef4444;color:#fff}
+
+.section-title{color:var(--accent);font-size:12px;font-weight:900;margin:18px 0 10px;letter-spacing:2px}
+.section-title:first-child{margin-top:0}
+.setting-item{margin:10px 0;padding:16px;border:1px solid #ffffff12;border-radius:15px;background:#ffffff05}
+.create-btn,.save,.reset{width:100%;padding:12px 16px;border:0;border-radius:12px;color:#fff;font-family:inherit;font-weight:900;cursor:pointer;transition:.25s}
+.create-btn,.save{background:linear-gradient(115deg,var(--accent2),var(--accent));box-shadow:0 6px 24px color-mix(in srgb,var(--accent) 28%,transparent)}
+.reset{background:#1b1c23;border:1px solid #ffffff18;color:#d4d4d8}
+.create-btn:hover,.save:hover,.reset:hover{transform:translateY(-2px)}
+.actions-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+
+.accordion{width:100%;display:flex;justify-content:space-between;align-items:center;padding:17px 18px;border:1px solid #ffffff18;border-radius:14px;background:#ffffff07;color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:.25s}
+.accordion:hover{border-color:var(--accent)}
+.arrow{font-size:20px;line-height:1;transition:.3s;color:var(--accent);display:inline-block}
+.accordion.active .arrow{transform:rotate(180deg)}
+.accordion-content{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.accordion-content.open{grid-template-rows:1fr}
+.accordion-inner{overflow:hidden}
+.accordion-fields{padding-top:12px}
+.field{padding:13px;margin-bottom:9px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff04}
+.field label{display:block;font-size:12px;margin-bottom:8px;color:#d4d4d8}
+.field input,.field textarea{width:100%;padding:10px 12px;background:#15161c;border:1px solid #ffffff1c;border-radius:9px;color:#fff;font-family:inherit;outline:none}
+.field textarea{resize:vertical;min-height:56px}
+.field input:focus,.field textarea:focus{border-color:var(--accent)}
+
+.toggle-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.toggle-row label{margin:0;font-size:13px;font-weight:700}
+.toggle{position:relative;width:48px;height:26px;flex-shrink:0}
+.toggle input{display:none}
+.track{position:absolute;inset:0;border-radius:30px;background:#3a3b45;cursor:pointer;transition:.3s}
+.track:before{content:"";position:absolute;width:20px;height:20px;right:3px;top:3px;background:#fff;border-radius:50%;transition:.3s}
+.toggle input:checked+.track{background:var(--accent)}
+.toggle input:checked+.track:before{transform:translateX(-22px)}
+
+.corner{position:fixed;width:32px;height:32px;border-color:var(--accent);opacity:.65;z-index:1;pointer-events:none}
+.c1{top:15px;right:15px;border-top:2px solid;border-right:2px solid}
+.c2{bottom:15px;left:15px;border-bottom:2px solid;border-left:2px solid}
+
+.toast{position:fixed;bottom:24px;left:50%;z-index:99999;transform:translate(-50%,24px);opacity:0;pointer-events:none;background:rgba(17,15,26,.96);backdrop-filter:blur(16px);border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);color:#fff;padding:11px 20px;border-radius:14px;font-size:12.5px;font-weight:800;box-shadow:0 16px 45px #000c,0 0 25px var(--glow);transition:.3s ease;display:flex;align-items:center;gap:12px}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast-undo{border:1px solid var(--accent);background:#ffffff14;color:#fff;padding:3px 10px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:900;cursor:pointer}
+[hidden]{display:none!important}
+
+@media(prefers-reduced-motion:reduce){.bg,.loader-ring,.card:before{animation:none!important}.card{transform:none!important}}
+@media(max-width:580px){.container{padding-top:110px}.card{padding:24px}.tabs-bar{grid-template-columns:1fr}.actions-row,.builder-grid,.lor-perks{grid-template-columns:1fr}.lor-social{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="is-lor-special">
+
+<div class="loader-screen" id="loaderScreen">
+ <div class="loader-ring">
+  <div class="loader-brand">L<span>O</span>R</div>
+  <div class="loader-sub">SPECIAL EDITION</div>
+  <div class="loader-percent" id="loaderPercent">0%</div>
+  <div class="loader-bar-wrap">
+   <div class="loader-bar" id="loaderBar"></div>
+  </div>
+  <button class="skip-loader-btn" id="skipLoaderBtn" type="button">دخول سريع</button>
+ </div>
+</div>
+
+<div class="bg"></div>
+<div class="overlay"></div>
+<div class="ambient" id="ambient"></div>
+<div class="grain"></div>
+<div class="corner c1"></div>
+<div class="corner c2"></div>
+
+<div class="top-controls">
+ <button class="settings-btn" id="openSettings" title="LOR SETTINGS" aria-label="LOR SETTINGS">
+  <svg class="icon-svg" viewBox="0 0 24 24">
+   <circle cx="12" cy="12" r="3"/>
+   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+ </button>
+ <button class="share-btn" id="shareBtn" type="button" title="مشاركة الرابط">مشاركة</button>
+</div>
+<div class="backdrop" id="backdrop"></div>
+
+<aside class="settings-modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+ <div class="settings-head">
+  <div class="brand-title-wrap">
+   <h2 class="lor-settings-title" id="modalTitle">LOR <span>SETTINGS</span></h2>
+   <span class="lor-settings-sub">ثيم LOR مقفول بالكامل • ثيمات الأنمي ثابتة • Esc للإغلاق</span>
+  </div>
+  <button class="close" id="closeSettings" type="button" aria-label="إغلاق النافذة">
+   <span>إغلاق</span>
+   <svg class="icon-svg" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+  </button>
+ </div>
+
+ <div class="tabs-bar" role="tablist">
+  <button class="tab-btn active" data-tab="general" role="tab">العام والثيمات</button>
+  <button class="tab-btn" data-tab="create" role="tab">إنشاء ومشاركة</button>
+  <button class="tab-btn" data-tab="texts" role="tab">الأسماء والخلفية</button>
+ </div>
+
+ <div class="settings-body">
+  <div class="tab-panel active" id="tab-general">
+   <div class="theme-toolbar">
+    <div class="active-theme-pill">الثيم الحالي: <span id="activeThemeBadge">LOR SPECIAL</span></div>
+    <div class="toolbar-actions">
+     <button class="mini-btn" type="button" id="quickLorBtn">ثيم LOR الخاص</button>
+     <button class="mini-btn" type="button" id="doneCloseBtn">تم / إغلاق</button>
+    </div>
+   </div>
+   <input class="search-input" id="themeSearch" type="search" placeholder="ابحث عن أنمي أو ثيم خاص...">
+   <div id="themeCardsContainer"></div>
+
+   <div class="section-title">إعدادات العرض والنشر</div>
+   <div class="setting-item">
+    <div class="toggle-row">
+     <label>حفظ الثيم الأخير عند إعادة فتح الصفحة</label>
+     <label class="toggle"><input type="checkbox" id="persistTheme"><span class="track"></span></label>
+    </div>
+   </div>
+   <div class="setting-item">
+    <div class="toggle-row">
+     <label>إظهار عداد AFK</label>
+     <label class="toggle"><input type="checkbox" id="showAFK" checked><span class="track"></span></label>
+    </div>
+   </div>
+   <div class="setting-item">
+    <div class="toggle-row">
+     <label>إظهار الزوايا</label>
+     <label class="toggle"><input type="checkbox" id="showCorners" checked><span class="track"></span></label>
+    </div>
+   </div>
+   <div class="setting-item">
+    <div class="toggle-row">
+     <label>إظهار تأثير الحبيبات</label>
+     <label class="toggle"><input type="checkbox" id="showGrain" checked><span class="track"></span></label>
+    </div>
+   </div>
+  </div>
+
+  <div class="tab-panel" id="tab-create">
+   <div class="builder-box">
+    <div class="builder-grid">
+     <div class="field-block full">
+      <label for="newThemeName">اسم الثيم الخاص</label>
+      <input type="text" id="newThemeName" placeholder="مثال: VOID NIGHT">
+     </div>
+     <div class="field-block">
+      <label>اللون الأساسي</label>
+      <div class="color-picker-card">
+       <div class="color-meta"><strong>PRIMARY</strong><span id="hexPrimary">#38BDF8</span></div>
+       <input type="color" id="newThemeColor" value="#38bdf8">
+      </div>
+     </div>
+     <div class="field-block">
+      <label>اللون الثانوي</label>
+      <div class="color-picker-card">
+       <div class="color-meta"><strong>SECONDARY</strong><span id="hexSecondary">#0F172A</span></div>
+       <input type="color" id="newThemeSecond" value="#0f172a">
+      </div>
+     </div>
+     <div class="field-block full">
+      <label for="newThemeBg">رابط خلفية مخصص للثيم (اختياري)</label>
+      <input type="text" id="newThemeBg" placeholder="https://...">
+     </div>
+    </div>
+
+    <div class="live-stage" id="liveStage">
+     <div class="live-stage-head">
+      <span class="live-stage-name" id="previewThemeName">معاينة الثيم</span>
+      <span class="live-stage-pill" id="previewPill">CUSTOM</span>
+     </div>
+     <div class="live-stage-bar" id="previewBar"></div>
+    </div>
+
+    <div class="actions-row" style="margin-top:14px">
+     <button class="create-btn" id="createTheme" type="button">حفظ الثيم</button>
+     <button class="reset" id="importThemeBtn" type="button">استيراد ثيم (JSON)</button>
+    </div>
+   </div>
+
+   <div class="section-title">الثيمات التي أنشأتها</div>
+   <div class="custom-list" id="customThemesList"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-texts">
+   <div class="locked-notice" id="lorLockNotice" hidden>
+    ثيم <strong>LOR SPECIAL</strong> مقفول ولا يمكن لأي شخص تعديل نصوصه أو ألوانه أو حساباته. بدّل إلى ثيم آخر لتعديل النصوص والخلفية.
+   </div>
+
+   <div id="editableControls">
+    <div class="section-title">الخلفية العامة</div>
+    <div class="setting-item">
+     <div class="field" style="margin-bottom:8px">
+      <label for="globalBgInput">رابط صورة خلفية الصفحة</label>
+      <input type="text" id="globalBgInput" placeholder="https://...">
+     </div>
+     <button class="mini-btn" type="button" id="resetBgBtn">إعادة الخلفية الافتراضية</button>
+    </div>
+
+    <div class="section-title">تعديل الأسماء والنصوص</div>
+    <button class="accordion" id="textAccordion" type="button">
+     <span>تعديل جميع أسماء وكلام الصفحة</span>
+     <span class="arrow">^</span>
+    </button>
+    <div class="accordion-content" id="textContent">
+     <div class="accordion-inner">
+      <div class="accordion-fields" id="textFields"></div>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <div class="actions-row">
+   <button class="save" id="saveSettings" type="button">حفظ وإغلاق</button>
+   <button class="reset" id="resetSettings" type="button">إعادة ضبط الكل</button>
+  </div>
+ </div>
+</aside>
+
+<main class="container">
+ <header class="top">
+  <div class="eyebrow" id="eyebrow">L O R / S P E C I A L</div>
+  <h1 class="title" id="pageTitle">LOR <span>ANIME</span></h1>
+  <p class="subtitle" id="subtitle">النسخة الخاصة المقفولة — فخامة بلا حدود</p>
+ </header>
+
+ <section class="card" id="mainCard">
+  <div class="card-top">
+   <div class="status-dot"><i></i><span>ACTIVE</span></div>
+   <div class="tag-group">
+    <div class="lock-badge">SPECIAL • LOCKED</div>
+    <div class="tag" id="tag">LOR CORE</div>
+   </div>
+  </div>
+  <h2 class="watch-title" id="watchTitle">أهلاً بك في LOR</h2>
+  <p class="description" id="description">ثيم LOR الرسمي مقفول بالكامل بحماية خاصة، مع هالة مضيئة وعداد جلسة متطور.</p>
+  <div class="divider"></div>
+  <section class="afk" id="afkSection">
+   <div class="afk-label" id="afkTitle">LOR TIME</div>
+   <div class="timer" id="timer">00:00:00</div>
+   <div class="afk-note" id="afkNote">الوقت المنقضي منذ فتح الصفحة</div>
+   <div class="afk-controls">
+    <button class="mini-btn" type="button" id="toggleTimerBtn">إيقاف مؤقت</button>
+    <button class="mini-btn" type="button" id="resetTimerBtn">تصفير</button>
+    <span class="afk-meta" id="bestSessionBadge">أفضل جلسة: 00:00:00</span>
+   </div>
+  </section>
+
+  <div class="lor-perks" aria-label="مميزات ثيم LOR الخاص">
+   <div class="perk-box"><strong>LOCKED CORE</strong><span>ممنوع التعديل أو الحذف</span></div>
+   <div class="perk-box"><strong>ROYAL AURA</strong><span>إضاءة وهالة خاصة بـ LOR</span></div>
+   <div class="perk-box"><strong>INSTANT COPY</strong><span>نسخ سريع لحسابات LOR</span></div>
+  </div>
+
+  <div class="lor-social show" id="lorSocial">
+   <div class="social-card">
+    <small>DISCORD</small>
+    <a class="social-link" href="https://discord.com/users/u01i" target="_blank" rel="noopener noreferrer">u01i</a>
+    <button class="copy-btn" data-copy="u01i">نسخ الحساب</button>
+   </div>
+   <div class="social-card">
+    <small>ROBLOX</small>
+    <a class="social-link" href="https://www.roblox.com/search/users?keyword=onirytc" target="_blank" rel="noopener noreferrer">onirytc</a>
+    <button class="copy-btn" data-copy="onirytc">نسخ الحساب</button>
+   </div>
+  </div>
+ </section>
+
+ <footer class="footer">
+  <span id="footer">MADE FOR ANIME</span> &nbsp; / &nbsp; <span id="footerEnd">LOR</span>
+ </footer>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const DEFAULT_BG="https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=2000";
+const LOR_LOCKED=Object.freeze({
+ colors:Object.freeze(["#a855f7","#3b0764"]),
+ bg:DEFAULT_BG,
+ texts:Object.freeze({
+  title:"LOR",highlight:"ANIME",end:"",
+  eyebrow:"L O R / S P E C I A L",
+  subtitle:"النسخة الخاصة المقفولة — فخامة بلا حدود",
+  tag:"LOR CORE",
+  watch:"أهلاً بك في LOR",
+  description:"ثيم LOR الرسمي مقفول بالكامل بحماية خاصة، مع هالة مضيئة وعداد جلسة متطور.",
+  afk:"LOR TIME",
+  note:"الوقت المنقضي منذ فتح الصفحة",
+  footer:"MADE FOR ANIME",footerEnd:"LOR"
+ })
+});
+
+function showToast(msg,undoFn=null){
+ const t=$("toast");
+ t.replaceChildren(document.createTextNode(msg));
+ if(undoFn){
+  const btn=document.createElement("button");
+  btn.className="toast-undo";btn.type="button";btn.textContent="تراجع";
+  btn.onclick=()=>{undoFn();t.classList.remove("show")};
+  t.append(btn);
  }
+ t.classList.add("show");
+ clearTimeout(showToast._timer);
+ showToast._timer=setTimeout(()=>t.classList.remove("show"),undoFn?4000:2200);
+}
 
- const record={
-  name,
-  type,
-  content,
-  date:new Date().toLocaleString("ar")
+let loaderDone=false;
+function hideLoader(){if(loaderDone)return;loaderDone=true;$("loaderPercent").textContent="100%";$("loaderBar").style.width="100%";$("loaderScreen").classList.add("hide")}
+(function runLoader(){
+ const duration=3000,startTime=performance.now();
+ function frame(now){
+  if(loaderDone)return;
+  const p=Math.min((now-startTime)/duration,1);
+  $("loaderPercent").textContent=Math.floor(p*100)+"%";$("loaderBar").style.width=(p*100)+"%";
+  if(p<1)requestAnimationFrame(frame);else setTimeout(hideLoader,120);
+ }
+ requestAnimationFrame(frame);
+})();
+$("skipLoaderBtn").onclick=hideLoader;
+
+document.addEventListener("pointermove",e=>{
+ const amb=$("ambient");
+ amb.style.setProperty("--mx",(e.clientX/window.innerWidth*100).toFixed(1)+"%");
+ amb.style.setProperty("--my",(e.clientY/window.innerHeight*100).toFixed(1)+"%");
+});
+const mainCard=$("mainCard");
+mainCard.addEventListener("pointermove",e=>{
+ const r=mainCard.getBoundingClientRect();
+ mainCard.style.transform=`perspective(1100px) rotateX(${(-((e.clientY-r.top)/r.height-.5)*3.2).toFixed(2)}deg) rotateY(${(((e.clientX-r.left)/r.width-.5)*3.2).toFixed(2)}deg)`;
+});
+mainCard.addEventListener("pointerleave",()=>{mainCard.style.transform="perspective(1100px) rotateX(0deg) rotateY(0deg)"});
+
+/* ثيمات الأنمي الثابتة */
+const themes=Object.freeze({
+ aot:Object.freeze(["#d52e32","#78191d"]),onepiece:Object.freeze(["#e9a52c","#85551b"]),
+ naruto:Object.freeze(["#f07824","#873b16"]),demonslayer:Object.freeze(["#38b8a4","#17685e"]),
+ jjk:Object.freeze(["#8b64ed","#40247e"]),dragonball:Object.freeze(["#f2a51d","#a94d14"]),
+ bleach:Object.freeze(["#e6e6e6","#777777"]),deathnote:Object.freeze(["#a7a7a7","#494949"]),
+ solo:Object.freeze(["#6b63f3","#28206f"]),chainsaw:Object.freeze(["#ed493d","#84231e"]),
+ tokyo:Object.freeze(["#b52e39","#641b27"]),hunter:Object.freeze(["#39c879","#17663c"]),
+ blackclover:Object.freeze(["#9b83e8","#4a347b"]),blue:Object.freeze(["#2789ee","#174a9a"]),
+ spy:Object.freeze(["#df6eaa","#863a6c"]),lor:LOR_LOCKED.colors
+});
+const animeLabels=Object.freeze({
+ aot:"Attack on Titan",onepiece:"One Piece",naruto:"Naruto Shippuden",demonslayer:"Demon Slayer",
+ jjk:"Jujutsu Kaisen",dragonball:"Dragon Ball",bleach:"Bleach",deathnote:"Death Note",
+ solo:"Solo Leveling",chainsaw:"Chainsaw Man",tokyo:"Tokyo Ghoul",hunter:"Hunter x Hunter",
+ blackclover:"Black Clover",blue:"Blue Lock",spy:"Spy x Family"
+});
+const presets=Object.freeze({
+ aot:["ATTACK","ON","TITAN","L O R / A T T A C K","عالم ما وراء الأسوار يبدأ هنا","SURVEY CORPS","بتابع هجوم العمالقة","استعد لاكتشاف أسرار العالم خلف الأسوار.","WALLS TIME","الوقت المنقضي في عالم العمالقة","SHINZOU WO SASAGEYO","LOR"],
+ onepiece:["ONE","PIECE","","L O R / G R A N D L I N E","رحلة البحث عن الكنز الأسطوري تبدأ","PIRATE ADVENTURE","بتابع ون بيس","انطلق في رحلة القراصنة نحو الحلم.","PIRATE TIME","الوقت المنقضي في الرحلة","KING OF THE PIRATES","LOR"],
+ naruto:["NARUTO","SHIPPUDEN","","L O R / S H I N O B I","طريق النينجا لا ينتهي","SHINOBI WORLD","بتابع ناروتو","طريقك نحو حلمك يبدأ الآن.","NINJA TIME","الوقت المنقضي في عالم النينجا","NEVER GIVE UP","LOR"],
+ demonslayer:["DEMON","SLAYER","","L O R / K I M E T S U","رحلة صائدي الشياطين","CORPS MEMBER","بتابع قاتل الشياطين","استعد لرحلة مليئة بالتحديات.","HUNTER TIME","الوقت المنقضي في الرحلة","TOTAL CONCENTRATION","LOR"],
+ jjk:["JUJUTSU","KAISEN","","L O R / C U R S E D","عالم اللعنات والطاقة الملعونة","JUJUTSU HIGH","بتابع جوجوتسو كايسن","ادخل عالم السحرة واللعنات.","CURSED TIME","الوقت المنقضي في عالم اللعنات","DOMAIN EXPANSION","LOR"],
+ dragonball:["DRAGON","BALL","","L O R / S A I Y A N","قوة تتجاوز حدود المستحيل","SAIYAN POWER","بتابع دراغون بول","استعد لرحلة القوة والتحدي.","POWER LEVEL","الوقت المنقضي في عالم المحاربين","LIMIT BREAKER","LOR"],
+ bleach:["BLEACH","SOUL","","L O R / S O U L","بين عالم البشر والأرواح","SOUL REAPER","بتابع بليتش","رحلة الأرواح تبدأ من هنا.","SOUL TIME","الوقت المنقضي في عالم الأرواح","BANKAI","LOR"],
+ deathnote:["DEATH","NOTE","","L O R / D A R K","كل قرار يغير المصير","THE NEW WORLD","بتابع ديث نوت","عالم الغموض والذكاء يبدأ الآن.","MYSTERY TIME","الوقت المنقضي في عالم الغموض","THE NEW WORLD","LOR"],
+ solo:["SOLO","LEVELING","","L O R / H U N T E R","من الأضعف إلى الأقوى","SHADOW MONARCH","بتابع سولو ليفلينج","رحلة الصعود تبدأ من المستوى الأول.","LEVEL TIME","الوقت المنقضي في رحلة التطور","ARISE","LOR"],
+ chainsaw:["CHAINSAW","MAN","","L O R / D E V I L","عالم الشياطين والصيادين","DEVIL HUNTER","بتابع رجل المنشار","ادخل عالم الصيادين والشياطين.","DEVIL TIME","الوقت المنقضي في هذا العالم","DEVIL HUNTER","LOR"],
+ tokyo:["TOKYO","GHOUL","","L O R / G H O U L","عالم يعيش فيه البشر والغول","ANTEIKU","بتابع طوكيو غول","اكتشف الجانب المظلم من المدينة.","GHOUL TIME","الوقت المنقضي في المدينة","UNRAVEL","LOR"],
+ hunter:["HUNTER","X","HUNTER","L O R / H U N T E R","المغامرة تبدأ من هنا","HUNTER EXAM","بتابع هنتر x هنتر","رحلة الصيادين نحو المجهول.","HUNTER TIME","الوقت المنقضي في المغامرة","ADVENTURE","LOR"],
+ blackclover:["BLACK","CLOVER","","L O R / M A G I C","من دون سحر إلى ملك السحرة","MAGIC KNIGHT","بتابع بلاك كلوفر","رحلة آستا نحو حلمه الكبير.","MAGIC TIME","الوقت المنقضي في عالم السحر","WIZARD KING","LOR"],
+ blue:["BLUE","LOCK","","L O R / F O O T B A L L","اصنع المهاجم الأقوى","STRIKER PROJECT","بتابع بلو لوك","رحلة المنافسة نحو القمة.","STRIKER TIME","الوقت المنقضي في المشروع","BECOME THE BEST","LOR"],
+ spy:["SPY","FAMILY","","L O R / F A M I L Y","مهمة سرية وعائلة غير عادية","OPERATION STRIX","بتابع سباي x فاميلي","مهمة مليئة بالمفاجآت.","MISSION TIME","الوقت المنقضي في المهمة","TOP SECRET","LOR"]
+});
+const keys=["title","highlight","end","eyebrow","subtitle","tag","watch","description","afk","note","footer","footerEnd"];
+const labels=["العنوان الأول","الكلمة الملونة","الكلمة الأخيرة","الكلام الصغير أعلى الصفحة","الوصف تحت العنوان","الشارة","العنوان داخل البطاقة","الوصف الرئيسي","عنوان عداد AFK","وصف عداد AFK","التذييل","آخر كلمة بالتذييل"];
+
+let stored={};
+try{stored=JSON.parse(localStorage.getItem("lorAnimeSettings")||"{}")}catch(e){}
+let customThemes=stored.customThemes||{};
+let currentTexts={...LOR_LOCKED.texts};
+let activeThemeId="lor";
+let activeTab=stored.activeTab||"general";
+let editingThemeId=null;
+let globalBg=stored.globalBg||DEFAULT_BG;
+let bestSessionSec=Number(stored.bestSessionSec||0);
+let elapsedSec=0,timerPaused=false;
+
+function presetToObject(id){
+ if(id==="lor")return {...LOR_LOCKED.texts};
+ return Object.fromEntries(keys.map((k,i)=>[k,(presets[id]||presets.lor)[i]]));
+}
+function getPalette(id){return id==="lor"?LOR_LOCKED.colors:(themes[id]||customThemes[id]?.colors||LOR_LOCKED.colors)}
+function getThemeName(id){return id==="lor"?"LOR SPECIAL":customThemes[id]?.name||animeLabels[id]||"LOR SPECIAL"}
+
+function applyBg(id){
+ const url=id==="lor"?DEFAULT_BG:(customThemes[id]?.bg||globalBg||DEFAULT_BG);
+ document.documentElement.style.setProperty("--bg-url",`url('${url.replace(/'/g,"")}')`);
+}
+
+function applyColors(id){
+ const c=getPalette(id);
+ document.documentElement.style.setProperty("--accent",c[0]);
+ document.documentElement.style.setProperty("--accent2",c[1]);
+ document.documentElement.style.setProperty("--glow",c[0]+"55");
+ document.body.classList.toggle("is-lor-special",id==="lor");
+ $("activeThemeBadge").textContent=getThemeName(id);
+ const isLocked=id==="lor";
+ $("lorLockNotice").hidden=!isLocked;
+ $("editableControls").hidden=isLocked;
+ applyBg(id);
+}
+
+function saveAllSettings(toastMsg=""){
+ const payload={
+  theme:activeThemeId==="lor"?"lor":activeThemeId,
+  persistTheme:$("persistTheme").checked,
+  globalBg,bestSessionSec,
+  texts:activeThemeId==="lor"?{...LOR_LOCKED.texts}:{...currentTexts},
+  customThemes:{...customThemes},
+  activeTab,
+  showAFK:$("showAFK").checked,showCorners:$("showCorners").checked,showGrain:$("showGrain").checked
  };
-
- try{
-  await saveRecord(record);
-  renderRecords();
-  downloadRecord(record);
-  statusMessage("تم حفظ الملف في السجلات وتحضيره للتحميل 💜");
- }catch(error){
-  statusMessage("حدث خطأ أثناء الحفظ: "+error.message);
- }
+ stored=payload;
+ localStorage.setItem("lorAnimeSettings",JSON.stringify(payload));
+ if(toastMsg)showToast(toastMsg);
 }
 
-function downloadRecord(record){
- if(record.type==="pdf"){
-  const win=window.open("","_blank");
-  if(!win){
-   statusMessage("اسمح بالنوافذ المنبثقة لطباعة PDF.");
-   return;
-  }
-
-  const safe=escapeHTML(record.content);
-  const safeName=escapeHTML(record.name);
-
-  win.document.write(`
-   <!DOCTYPE html>
-   <html lang="ar" dir="rtl">
-   <head>
-   <meta charset="UTF-8">
-   <title>${safeName}</title>
-   <style>
-   @page{size:A4;margin:20mm}
-   body{font-family:Arial,Tahoma,sans-serif;direction:rtl}
-   h2{border-bottom:2px solid #7540d9;padding-bottom:10px}
-   pre{white-space:pre-wrap;overflow-wrap:anywhere;
-   font-family:Arial,Tahoma,sans-serif;line-height:1.9}
-   </style>
-   </head>
-   <body>
-   <h2>${safeName}</h2>
-   <pre>${safe}</pre>
-   <script>
-   window.onload=()=>setTimeout(()=>window.print(),500);
-   <\/script>
-   </body>
-   </html>
-  `);
-  win.document.close();
-  return;
- }
-
- const blob=new Blob(
-  ["\uFEFF"+record.content],
-  {type:mime[record.type]||"text/plain"}
- );
-
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;
- a.download=record.name+"."+record.type;
- document.body.appendChild(a);
- a.click();
- a.remove();
- setTimeout(()=>URL.revokeObjectURL(url),2000);
-}
-
-function escapeHTML(text){
- return text.replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",
-  '"':"&quot;","'":"&#39;"
- }[c]));
-}
-
-async function renderRecords(){
- const records=await getRecords();
- const area=document.getElementById("records");
-
- if(!records.length){
-  area.innerHTML='<div class="empty">لا توجد ملفات محفوظة حالياً</div>';
-  return;
- }
-
- area.innerHTML="";
-
- records.reverse().forEach(record=>{
-  const item=document.createElement("div");
-  item.className="record";
-
-  const title=document.createElement("div");
-  title.className="record-name";
-  title.textContent=record.name+"."+record.type;
-
-  const info=document.createElement("div");
-  info.className="record-info";
-  info.textContent="النوع: "+record.type.toUpperCase()+" | "+record.date;
-
-  const actions=document.createElement("div");
-  actions.className="actions";
-
-  const download=document.createElement("button");
-  download.textContent="تحميل";
-  download.onclick=()=>downloadRecord(record);
-
-  const remove=document.createElement("button");
-  remove.textContent="حذف";
-  remove.className="delete";
-  remove.onclick=async()=>{
-   if(confirm("هل تريد حذف هذا السجل؟")){
-    await deleteRecord(record.id);
-    renderRecords();
-   }
-  };
-
-  actions.append(download,remove);
-  item.append(title,info,actions);
-  area.appendChild(item);
+function deleteCustomTheme(id){
+ if(!customThemes[id])return;
+ const backup={id,data:{...customThemes[id]}};
+ delete customThemes[id];
+ const nextId=activeThemeId===id?"lor":activeThemeId;
+ if(editingThemeId===id)resetBuilder();
+ renderCustomThemesList();selectTheme(nextId,true);saveAllSettings();
+ showToast("تم حذف الثيم: "+backup.data.name,()=>{
+  customThemes[backup.id]=backup.data;renderCustomThemesList();selectTheme(backup.id,false);saveAllSettings("تم التراجع عن الحذف");
  });
 }
 
-function statusMessage(message){
- document.getElementById("status").textContent=message;
+function resetBuilder(){editingThemeId=null;$("newThemeName").value="";$("newThemeBg").value="";$("createTheme").textContent="حفظ الثيم";updateThemePreview()}
+function switchTab(tabId){activeTab=tabId;document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===tabId));document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("active",p.id==="tab-"+tabId));saveAllSettings()}
+
+function renderTexts(){
+ const src=activeThemeId==="lor"?LOR_LOCKED.texts:currentTexts;
+ $("eyebrow").textContent=src.eyebrow;$("subtitle").textContent=src.subtitle;$("tag").textContent=src.tag;
+ $("watchTitle").textContent=src.watch;$("description").textContent=src.description;
+ $("afkTitle").textContent=src.afk;$("afkNote").textContent=src.note;
+ $("footer").textContent=src.footer;$("footerEnd").textContent=src.footerEnd;
+ const h=$("pageTitle");h.replaceChildren(document.createTextNode(src.title+" "));
+ const sp=document.createElement("span");sp.textContent=src.highlight;h.append(sp);
+ if(src.end)h.append(document.createTextNode(" "+src.end));
 }
 
-(async()=>{
- try{
-  db=await openDB();
-  await renderRecords();
-  statusMessage("السجلات جاهزة 💜");
- }catch(e){
-  statusMessage("تعذر فتح التخزين المحلي.");
+function buildFields(){
+ const holder=$("textFields");holder.replaceChildren();
+ if(activeThemeId==="lor")return;
+ keys.forEach((key,i)=>{
+  const box=document.createElement("div");box.className="field";
+  const label=document.createElement("label");label.textContent=labels[i];
+  const input=["description","watch","subtitle"].includes(key)?document.createElement("textarea"):document.createElement("input");
+  input.value=currentTexts[key]||"";
+  input.addEventListener("input",()=>{currentTexts[key]=input.value;renderTexts();saveAllSettings()});
+  box.append(label,input);holder.append(box);
+ });
+}
+
+function createThemeCard(id,name,colors,tag,isCustom=false){
+ const wrap=document.createElement("div");wrap.className="theme-card-wrap";
+ const btn=document.createElement("button");
+ btn.type="button";btn.className="theme-card"+(activeThemeId===id?" active":"")+(id==="lor"?" special-card":"");
+ btn.innerHTML=`<div class="theme-card-top"><span class="theme-card-name">${name}</span><span class="theme-dots"><i style="background:${colors[0]}"></i><i style="background:${colors[1]}"></i></span></div><div class="theme-card-foot"><span class="theme-card-tag">${tag}</span></div>`;
+ btn.onclick=()=>{selectTheme(id,true);showToast("تم التبديل إلى ثيم: "+name)};
+ if(isCustom){
+  const del=document.createElement("button");del.type="button";del.className="card-del-btn";del.textContent="حذف";
+  del.onclick=e=>{e.stopPropagation();deleteCustomTheme(id)};
+  btn.querySelector(".theme-card-foot").append(del);
  }
-})();</script>
+ wrap.append(btn);return wrap;
+}
+
+function renderThemeCards(){
+ const q=($("themeSearch").value||"").trim().toLowerCase();
+ const holder=$("themeCardsContainer");holder.replaceChildren();
+ const match=(name,id)=>!q||name.toLowerCase().includes(q)||id.toLowerCase().includes(q);
+
+ if(match("LOR SPECIAL","lor")){
+  const l=document.createElement("div");l.className="theme-group-label";l.textContent="ثيم LOR الخاص (مقفول)";
+  const g=document.createElement("div");g.className="theme-grid";g.append(createThemeCard("lor","LOR SPECIAL",LOR_LOCKED.colors,"SPECIAL • LOCKED",false));
+  holder.append(l,g);
+ }
+ const cEntries=Object.entries(customThemes).filter(([id,t])=>match(t.name,id));
+ if(cEntries.length){
+  const l=document.createElement("div");l.className="theme-group-label";l.textContent="ثيماتي الخاصة";
+  const g=document.createElement("div");g.className="theme-grid";
+  cEntries.forEach(([id,t])=>g.append(createThemeCard(id,t.name,t.colors,"CUSTOM",true)));
+  holder.append(l,g);
+ }
+ const aEntries=Object.entries(animeLabels).filter(([id,name])=>match(name,id));
+ if(aEntries.length){
+  const l=document.createElement("div");l.className="theme-group-label";l.textContent="ثيمات الأنمي (ثابتة)";
+  const g=document.createElement("div");g.className="theme-grid";
+  aEntries.forEach(([id,name])=>g.append(createThemeCard(id,name,themes[id],"ANIME",false)));
+  holder.append(l,g);
+ }
+}
+
+function renderCustomThemesList(){
+ const list=$("customThemesList");list.replaceChildren();
+ const entries=Object.entries(customThemes);
+ if(!entries.length){list.innerHTML='<div class="custom-item"><span style="font-size:12px;color:#8f8f99">لا توجد ثيمات مخصصة محفوظة بعد.</span></div>';return}
+ entries.forEach(([id,t])=>{
+  const row=document.createElement("div");row.className="custom-item";
+  row.innerHTML=`<div class="custom-item-meta"><span class="custom-dot" style="background:${t.colors[0]}"></span><span>${t.name}</span></div>`;
+  const actions=document.createElement("div");actions.className="custom-actions";
+  const applyBtn=document.createElement("button");applyBtn.className="mini-btn";applyBtn.textContent="تفعيل";
+  applyBtn.onclick=()=>{selectTheme(id,true);switchTab("general");showToast("تم تفعيل: "+t.name)};
+  const editBtn=document.createElement("button");editBtn.className="mini-btn";editBtn.textContent="تعديل";
+  editBtn.onclick=()=>{editingThemeId=id;$("newThemeName").value=t.name;$("newThemeColor").value=t.colors[0];$("newThemeSecond").value=t.colors[1];$("newThemeBg").value=t.bg||"";$("createTheme").textContent="تحديث الثيم";updateThemePreview()};
+  const expBtn=document.createElement("button");expBtn.className="mini-btn";expBtn.textContent="تصدير";
+  expBtn.onclick=async()=>{
+   const json=JSON.stringify({name:t.name,colors:t.colors,bg:t.bg||""});
+   try{await navigator.clipboard.writeText(json);showToast("تم نسخ JSON الثيم")}catch(e){prompt("انسخ JSON الثيم:",json)}
+  };
+  const delBtn=document.createElement("button");delBtn.className="mini-btn danger";delBtn.textContent="حذف";
+  delBtn.onclick=()=>deleteCustomTheme(id);
+  actions.append(applyBtn,editBtn,expBtn,delBtn);row.append(actions);list.append(row);
+ });
+}
+
+function selectTheme(id,resetText=true){
+ const targetId=(id==="lor"||themes[id]||customThemes[id])?id:"lor";
+ activeThemeId=targetId;
+ applyColors(targetId);
+ $("lorSocial").classList.toggle("show",targetId==="lor");
+ if(resetText)currentTexts=targetId==="lor"?{...LOR_LOCKED.texts}:(customThemes[targetId]?.texts?{...customThemes[targetId].texts}:presetToObject(targetId));
+ renderThemeCards();renderTexts();buildFields();saveAllSettings();
+}
+
+function updateThemePreview(){
+ const name=$("newThemeName").value.trim()||"معاينة الثيم";
+ const c1=$("newThemeColor").value,c2=$("newThemeSecond").value;
+ $("previewThemeName").textContent=name;$("hexPrimary").textContent=c1.toUpperCase();$("hexSecondary").textContent=c2.toUpperCase();
+ $("previewPill").style.borderColor=c1;$("previewBar").style.background=c1;$("previewBar").style.boxShadow=`0 0 14px ${c1}`;
+ $("liveStage").style.background=`linear-gradient(135deg,${c2},#0c0d12)`;
+}
+
+document.querySelectorAll(".tab-btn").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+$("themeSearch").addEventListener("input",renderThemeCards);
+$("quickLorBtn").addEventListener("click",()=>{selectTheme("lor",true);showToast("تم تفعيل ثيم LOR الخاص المقفول")});
+$("newThemeName").addEventListener("input",updateThemePreview);
+$("newThemeColor").addEventListener("input",updateThemePreview);
+$("newThemeSecond").addEventListener("input",updateThemePreview);
+
+$("createTheme").addEventListener("click",()=>{
+ const name=$("newThemeName").value.trim();
+ if(!name){showToast("اكتب اسم الثيم أولاً");return}
+ const colors=[$("newThemeColor").value,$("newThemeSecond").value];
+ const bg=$("newThemeBg").value.trim();
+ const id=editingThemeId||("user_"+Date.now());
+ customThemes[id]={name,colors,bg,texts:customThemes[id]?.texts||presetToObject("aot")};
+ resetBuilder();renderCustomThemesList();selectTheme(id,false);switchTab("general");
+ showToast("تم حفظ الثيم بنجاح");
+});
+
+$("importThemeBtn").addEventListener("click",()=>{
+ const raw=prompt("الصق كود JSON الخاص بالثيم:");
+ if(!raw)return;
+ try{
+  const parsed=JSON.parse(raw);
+  if(!parsed.name||!Array.isArray(parsed.colors)||parsed.colors.length<2)throw new Error();
+  const id="user_"+Date.now();
+  customThemes[id]={name:String(parsed.name).slice(0,30),colors:[parsed.colors[0],parsed.colors[1]],bg:String(parsed.bg||""),texts:presetToObject("aot")};
+  renderCustomThemesList();selectTheme(id,true);switchTab("general");showToast("تم استيراد الثيم: "+parsed.name);
+ }catch(e){showToast("صيغة JSON غير صحيحة")}
+});
+
+$("globalBgInput").addEventListener("input",()=>{if(activeThemeId==="lor")return;globalBg=$("globalBgInput").value.trim()||DEFAULT_BG;applyBg(activeThemeId);saveAllSettings()});
+$("resetBgBtn").addEventListener("click",()=>{if(activeThemeId==="lor")return;globalBg=DEFAULT_BG;$("globalBgInput").value=DEFAULT_BG;applyBg(activeThemeId);saveAllSettings("تمت إعادة الخلفية الافتراضية")});
+$("textAccordion").addEventListener("click",()=>{$("textAccordion").classList.toggle("active");$("textContent").classList.toggle("open")});
+
+$("persistTheme").addEventListener("change",()=>saveAllSettings());
+$("showAFK").addEventListener("change",()=>{$("afkSection").hidden=!$("showAFK").checked;saveAllSettings()});
+$("showCorners").addEventListener("change",()=>{document.querySelectorAll(".corner").forEach(el=>el.hidden=!$("showCorners").checked);saveAllSettings()});
+$("showGrain").addEventListener("change",()=>{document.querySelector(".grain").hidden=!$("showGrain").checked;saveAllSettings()});
+
+$("saveSettings").addEventListener("click",()=>{saveAllSettings("تم حفظ كل الإعدادات");closeSettings()});
+$("resetSettings").addEventListener("click",()=>{if(confirm("حذف ثيماتك الخاصة وإعدادات العرض مع بقاء ثيم LOR مقفولاً؟")){localStorage.removeItem("lorAnimeSettings");location.reload()}});
+
+document.querySelectorAll(".copy-btn").forEach(btn=>{
+ btn.addEventListener("click",async()=>{
+  const v=btn.dataset.copy;
+  try{await navigator.clipboard.writeText(v);btn.textContent="تم النسخ";showToast("تم نسخ الحساب: "+v);setTimeout(()=>btn.textContent="نسخ الحساب",1500)}catch(e){prompt("انسخ الحساب:",v)}
+ });
+});
+
+$("shareBtn").addEventListener("click",async()=>{
+ const url=location.href;
+ if(navigator.share){try{await navigator.share({title:"LOR | ANIME",url});return}catch(e){}}
+ try{await navigator.clipboard.writeText(url);showToast("تم نسخ رابط الصفحة")}catch(e){prompt("انسخ الرابط:",url)}
+});
+
+const modal=$("settingsModal"),backdrop=$("backdrop");
+const openSettings=()=>{modal.classList.add("open");backdrop.classList.add("open")};
+const closeSettings=()=>{modal.classList.remove("open");backdrop.classList.remove("open")};
+$("openSettings").onclick=openSettings;$("closeSettings").onclick=closeSettings;$("doneCloseBtn").onclick=closeSettings;backdrop.onclick=closeSettings;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("open"))closeSettings()});
+
+function fmtSec(t){return[Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(n=>String(n).padStart(2,"0")).join(":")}
+function renderBestSession(){$("bestSessionBadge").textContent="أفضل جلسة: "+fmtSec(bestSessionSec)}
+$("toggleTimerBtn").onclick=()=>{timerPaused=!timerPaused;$("toggleTimerBtn").textContent=timerPaused?"استئناف":"إيقاف مؤقت"};
+$("resetTimerBtn").onclick=()=>{elapsedSec=0;$("timer").textContent="00:00:00";showToast("تم تصفير العداد")};
+setInterval(()=>{
+ if(timerPaused)return;
+ elapsedSec++;$("timer").textContent=fmtSec(elapsedSec);
+ if(elapsedSec>bestSessionSec){bestSessionSec=elapsedSec;renderBestSession();localStorage.setItem("lorAnimeSettings",JSON.stringify({...stored,bestSessionSec}))}
+},1000);
+
+function loadSettings(){
+ $("persistTheme").checked=Boolean(stored.persistTheme);
+ activeThemeId=(stored.persistTheme&&(themes[stored.theme]||customThemes[stored.theme]))?stored.theme:"lor";
+ globalBg=stored.globalBg||DEFAULT_BG;$("globalBgInput").value=globalBg;
+ currentTexts=activeThemeId==="lor"?{...LOR_LOCKED.texts}:((stored.persistTheme&&stored.texts&&Object.keys(stored.texts).length)?{...stored.texts}:presetToObject(activeThemeId));
+ applyColors(activeThemeId);
+ $("lorSocial").classList.toggle("show",activeThemeId==="lor");
+ $("showAFK").checked=stored.showAFK!==false;$("showCorners").checked=stored.showCorners!==false;$("showGrain").checked=stored.showGrain!==false;
+ $("afkSection").hidden=!$("showAFK").checked;
+ document.querySelectorAll(".corner").forEach(el=>el.hidden=!$("showCorners").checked);
+ document.querySelector(".grain").hidden=!$("showGrain").checked;
+ renderBestSession();renderThemeCards();renderCustomThemesList();updateThemePreview();renderTexts();buildFields();switchTab(activeTab);
+}
+loadSettings();
+</script>
+</body>
+</html>
